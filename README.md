@@ -71,9 +71,9 @@ The repo root keeps pstack's layout (`skills/`, `agents/`, `docs/`), so pstack's
 
 | Source | Skills | Vendored at |
 | --- | --- | --- |
-| [pstack](https://github.com/cursor/plugins/tree/main/pstack) | All 58. Start rigorous work with `/poteto-mode`; ask `/poteto-help` when unsure. | `ec5dbf8` |
-| [Cursor team kit](https://github.com/cursor/plugins/tree/main/cursor-team-kit) | All 18: `fix-ci`, `loop-on-ci`, `review-and-ship`, `new-branch-and-pr`, `get-pr-comments`, `deslop`, `what-did-i-get-done`, … | `ec5dbf8` |
-| [Matt Pocock](https://github.com/mattpocock/skills) | The spec → ship flow: `grill-me`, `grilling`, `grill-with-docs`, `to-spec`, `to-tickets`, `implement`, `implement-spec`, `wayfinder`, `to-questionnaire`, `setup-matt-pocock-skills`, plus `research` and `prototype`, which `wayfinder` calls. `tdd` and `teach` come from pstack. | `4ae2317` |
+| [pstack](https://github.com/cursor/plugins/tree/main/pstack) | All 59. Start rigorous work with `/poteto-mode`; ask `/poteto-help` when unsure. | `eb55343` |
+| [Cursor team kit](https://github.com/cursor/plugins/tree/main/cursor-team-kit) | All 18: `fix-ci`, `loop-on-ci`, `review-and-ship`, `new-branch-and-pr`, `get-pr-comments`, `deslop`, `what-did-i-get-done`, … | `eb55343` |
+| [Matt Pocock](https://github.com/mattpocock/skills) | The spec → ship flow: `grill-me`, `grilling`, `grill-with-docs`, `to-spec`, `to-tickets`, `implement`, `implement-spec`, `wayfinder`, `to-questionnaire`, `setup-matt-pocock-skills`, plus `research` and `prototype`, which `wayfinder` calls. `tdd` and `teach` come from pstack. | `fe3b143` |
 | [find-skills](https://github.com/vercel-labs/skills) | `find-skills` | `d3701c1` |
 | Mine | `chief-of-staff`: the agent behind [ATC](https://github.com/RochDawid/atc)'s Chief panel. Briefs you, triages GitHub issues, starts and steers T3 agents. Also `full-send` and `repro-first`. | |
 
