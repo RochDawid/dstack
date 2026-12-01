@@ -2,7 +2,10 @@
 # Rules match a command's leading tokens; a list in a position matches any of its items.
 # Mirrors the `permissions.deny` list for Claude Code in README.md.
 
-prefix_rule(pattern=["git", "push", ["--force", "-f", "--delete"]], decision="forbidden", justification="Force pushes and remote deletes rewrite shared history. Use --force-with-lease, or ask the user.")
+prefix_rule(pattern=["git", "push", ["--force", "-f"]], decision="forbidden", justification="Force pushes rewrite shared history. Use --force-with-lease, or ask the user.")
+prefix_rule(pattern=["git", "push", ["--delete", "-d"], "origin", ["main", "master"]], decision="forbidden", justification="Never delete the default branch. Delete only branches whose PR has merged.")
+prefix_rule(pattern=["git", "push", "origin", ["--delete", "-d"], ["main", "master"]], decision="forbidden", justification="Never delete the default branch. Delete only branches whose PR has merged.")
+prefix_rule(pattern=["git", "push", "origin", [":main", ":master", ":refs/heads/main", ":refs/heads/master"]], decision="forbidden", justification="Never delete the default branch. Delete only branches whose PR has merged.")
 prefix_rule(pattern=["git", "reset", "--hard"], decision="forbidden", justification="Discards uncommitted work.")
 prefix_rule(pattern=["git", "clean", ["-f", "-fd", "-fdx", "-df", "-dfx", "-xfd"]], decision="forbidden", justification="Deletes untracked files.")
 prefix_rule(pattern=["git", "branch", "-D"], decision="forbidden", justification="Deletes unmerged branches. Use -d.")
