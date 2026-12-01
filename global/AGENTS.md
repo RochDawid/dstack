@@ -23,4 +23,4 @@ Three overrides apply to both adapters:
 
 ## Merged branches
 
-Always delete a branch once its PR merges: `gh pr merge <pr> --squash --delete-branch`, then check the remote branch is gone and prune the local branch and worktree. Never delete the default branch, a branch with an open PR, or an asset branch PR bodies still link to (`pr-assets/*`).
+Always delete a branch once its PR merges: `gh pr merge <pr> --squash --delete-branch`, then delete the local branch with `git branch -d` before any prune or remote delete (a squash merge needs `origin/<branch>` to still exist), make sure the remote branch is gone, and remove the worktree. Never delete the default branch, a branch with an open PR, or an asset branch PR bodies still link to (`pr-assets/*`).
