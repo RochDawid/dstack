@@ -20,3 +20,7 @@ Three overrides apply to both adapters:
 - Only Codex and Claude models are installed. When a skill default or panel seat names another vendor's model (`gemini-*`, `grok-*`), use the role's line in `pstack-models.md`; if there is none, run that seat on the parent model and say so. Never pass such a slug to `Agent`, `spawn_agent` or `delegate_task`.
 - Cross-provider roles. When a role's slug belongs to the other provider (a `gpt-*` slug in Claude Code, a `claude-*` slug in Codex) and T3 Code's `delegate_task` tool is available, run that role through `delegate_task` with that provider and model, and keep the brief self-contained. Without `delegate_task`, follow the adapter: omit the model, so the role runs on the parent model, and say so.
 - `/setup-pstack`. Write Cursor-style slugs (`claude-opus-5-5-high`, `gpt-6.2-sol-high`), not `opus high`, so one file serves both harnesses, and no `-fast` on Claude slugs. Count the models of both providers as detected: Claude Code's `Agent` models, and the Codex models in `~/.codex/models_cache.json`. Keep the owner's comment lines, trailing `# ...` comments, and the `code review` line, which is dstack's own role.
+
+## Merged branches
+
+Always delete a branch once its PR merges: `gh pr merge <pr> --squash --delete-branch`, then check the remote branch is gone and prune the local branch and worktree. Never delete the default branch, a branch with an open PR, or an asset branch PR bodies still link to (`pr-assets/*`).

@@ -49,7 +49,7 @@ rm ~/.codex/hooks.json   # it held only the dstack hook; check first if you adde
 | Statusline | `config/statusline.sh`: model · effort │ dir │ branch* │ #PR │ context bar │ cost | built-in items, the same set |
 | Commit attribution | off | none by default |
 
-Both deny lists block force pushes (`--force-with-lease` is allowed), remote branch deletes, `reset --hard`, `clean -f`, `branch -D`, `checkout .` / `restore .`, stash drops, history rewrites, and `rm -rf` on `/`, `~` or `..`. Codex rules only match a command's leading words, so `git push origin --delete x` gets past them. Codex ignores symlinked rules files, so `install.sh` copies `config/codex.rules` to `~/.codex/rules/dstack.rules`. Re-run it after editing the rules.
+Both deny lists block force pushes (`--force-with-lease` is allowed), `reset --hard`, `clean -f`, `branch -D`, `checkout .` / `restore .`, stash drops, history rewrites, and `rm -rf` on `/`, `~` or `..`. Remote branch deletes are allowed, because merged branches must be deleted: the lists block only deleting `main` or `master`. Neither harness can check whether a branch's PR has merged, so the merge steps in `full-send` and `chief-of-staff` carry that rule. Codex rules only match a command's leading words, so they catch `git push origin --delete main` but not `git push -u origin --delete main`. Codex ignores symlinked rules files, so `install.sh` copies `config/codex.rules` to `~/.codex/rules/dstack.rules`. Re-run it after editing the rules.
 
 ## Layout
 
