@@ -71,13 +71,13 @@ The repo root keeps pstack's layout (`skills/`, `agents/`, `docs/`), so pstack's
 
 | Source | Skills | Vendored at |
 | --- | --- | --- |
-| [pstack](https://github.com/cursor/plugins/tree/main/pstack) | All 59. Start rigorous work with `/poteto-mode`; ask `/poteto-help` when unsure. | `eb55343` |
-| [Cursor team kit](https://github.com/cursor/plugins/tree/main/cursor-team-kit) | All 18: `fix-ci`, `loop-on-ci`, `review-and-ship`, `new-branch-and-pr`, `get-pr-comments`, `deslop`, `what-did-i-get-done`, … | `eb55343` |
-| [Matt Pocock](https://github.com/mattpocock/skills) | The spec → ship flow: `grill-me`, `grilling`, `grill-with-docs`, `to-spec`, `to-tickets`, `implement`, `implement-spec`, `wayfinder`, `to-questionnaire`, `setup-matt-pocock-skills`, plus `research` and `prototype`, which `wayfinder` calls. `tdd` and `teach` come from pstack. | `fe3b143` |
-| [find-skills](https://github.com/vercel-labs/skills) | `find-skills` | `d3701c1` |
+| [pstack](https://github.com/cursor/plugins/tree/main/pstack) | All 60. Start rigorous work with `/poteto-mode`; ask `/poteto-help` when unsure. | `aa9d1df` |
+| [Cursor team kit](https://github.com/cursor/plugins/tree/main/cursor-team-kit) | All 18: `fix-ci`, `loop-on-ci`, `review-and-ship`, `new-branch-and-pr`, `get-pr-comments`, `deslop`, `what-did-i-get-done`, … | `aa9d1df` |
+| [Matt Pocock](https://github.com/mattpocock/skills) | The spec → ship flow: `grill-me`, `grilling`, `grill-with-docs`, `to-spec`, `to-tickets`, `implement`, `implement-spec`, `wayfinder`, `to-questionnaire`, `setup-matt-pocock-skills`, plus `research` and `prototype`, which `wayfinder` calls. `tdd` and `teach` come from pstack. | `b2fb441` |
+| [find-skills](https://github.com/vercel-labs/skills) | `find-skills` | `fc1cc73` |
 | Mine | `chief-of-staff`: the agent behind [ATC](https://github.com/RochDawid/atc)'s Chief panel. Briefs you, triages GitHub issues, starts and steers T3 agents. Also `full-send` and `repro-first`. | |
 
-Local edits to vendored files, to re-apply after a refresh: `agents/poteto-agent.md` says `model: opus`, because upstream's Cursor slug there is not a Claude Code model.
+Local edits to vendored files, to re-apply after a refresh: `agents/poteto-agent.md` says `model: opus`, because upstream's Cursor slug there is not a Claude Code model. `skills/poteto-mode/playbooks/shipping.md` step 4 merges with `--delete-branch` and deletes a surviving head branch, per the merged-branches rule in `global/AGENTS.md`.
 
 ### Adding or updating a skill
 
