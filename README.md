@@ -123,11 +123,12 @@ export CLAUDE_CODE_EFFORT_LEVEL=medium   # runs don't read your settings, so set
 claude plugin eval . --tag trigger --ablation none -j 4 --model 'opus[1m]' --no-publish
 
 # Does the skill help? Runs each case with and without dstack.
-claude plugin eval . --tag behavior --scaffold --allow-tools Bash Edit Write -j 4 \
+mkdir -p ~/.cache/dstack-evals/runs
+TMPDIR=~/.cache/dstack-evals/runs claude plugin eval . --tag behavior --scaffold --allow-tools Bash Edit Write -j 4 \
   --model 'opus[1m]' --judge-model sonnet --no-publish
 ```
 
-On Opus each suite costs $3 to $4 at list price and takes a few minutes. The behavior cases run Bash in a sandbox, which on Linux needs `sudo apt install bubblewrap socat`. The sandbox can't read your home directory, so fixtures use the system's `python3`, not Node or Bun.
+On Opus each suite costs $3 to $4 at list price and takes a few minutes. The behavior cases run Bash in a sandbox, which on Linux needs `sudo apt install bubblewrap socat`. The sandbox can't read your home directory, so fixtures use the system's `python3`, not Node or Bun. Keep `TMPDIR` outside `/tmp`: runs live there, and under `/tmp` the sandbox stops Bash from writing or committing anything.
 
 **Changing a skill:** run its cases before and after the edit (`--case <name>`), and compare the two tables.
 
