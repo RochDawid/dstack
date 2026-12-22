@@ -27,24 +27,24 @@ Everything refers to dstack as `~/.dstack`, so the clone can live anywhere. To s
 **Upgrading from a clone at `~/.t3/projects/dstack`:** pull there and run its `install.sh` once, so the old links move to `~/.dstack`. Then point the statusline at the new path:
 
 ```bash
-jq '.statusLine.command = "~/.dstack/config/statusline.sh"' ~/.claude/settings.json > /tmp/s.json && mv /tmp/s.json ~/.claude/settings.json
+(umask 077; jq '.statusLine.command = "~/.dstack/config/statusline.sh"' ~/.claude/settings.json > ~/.claude/s.json && mv ~/.claude/s.json ~/.claude/settings.json)
 ```
 
 After that you can switch to another clone. If you use ATC, keep the old clone: ATC reads `pstack-models.md` from that path.
 
 ### One-time settings
 
-`install.sh` doesn't touch harness settings. Apply them once per machine:
+`install.sh` doesn't touch harness settings. Apply them once per machine. The `umask 077` keeps your settings file private to you:
 
 ```bash
 # Claude Code: merge config/claude-settings.json into your settings
-jq -s '.[0] * .[1]' ~/.claude/settings.json config/claude-settings.json > /tmp/s.json && mv /tmp/s.json ~/.claude/settings.json
+(umask 077; jq -s '.[0] * .[1]' ~/.claude/settings.json config/claude-settings.json > ~/.claude/s.json && mv ~/.claude/s.json ~/.claude/settings.json)
 ```
 
 The merge replaces your `permissions.deny` list with dstack's, so add rules of your own back afterwards. It can't remove keys, so if you applied the settings when they still used `bypassPermissions`, also delete the flag that skips its warning:
 
 ```bash
-jq 'del(.skipDangerousModePermissionPrompt)' ~/.claude/settings.json > /tmp/s.json && mv /tmp/s.json ~/.claude/settings.json
+(umask 077; jq 'del(.skipDangerousModePermissionPrompt)' ~/.claude/settings.json > ~/.claude/s.json && mv ~/.claude/s.json ~/.claude/settings.json)
 ```
 
 For Codex, paste `config/codex-config.toml` into `~/.codex/config.toml`.
@@ -52,8 +52,8 @@ For Codex, paste `config/codex-config.toml` into `~/.codex/config.toml`.
 If you installed with the old `bin/dstack`, also remove its guard hook, whose script no longer exists:
 
 ```bash
-jq 'if .hooks.PreToolUse then .hooks.PreToolUse |= map(select(all(.hooks[]?; .command | test("dstack/config/hooks/") | not))) else . end' \
-  ~/.claude/settings.json > /tmp/s.json && mv /tmp/s.json ~/.claude/settings.json
+(umask 077; jq 'if .hooks.PreToolUse then .hooks.PreToolUse |= map(select(all(.hooks[]?; .command | test("dstack/config/hooks/") | not))) else . end' \
+  ~/.claude/settings.json > ~/.claude/s.json && mv ~/.claude/s.json ~/.claude/settings.json)
 rm ~/.codex/hooks.json   # it held only the dstack hook; check first if you added your own
 ```
 
