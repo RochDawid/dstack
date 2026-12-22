@@ -32,8 +32,8 @@ You route work. You don't do it inline. Every request the user sends becomes wor
 3. **Pick the vehicle.**
    - Code changes go through ATC's dispatch endpoint on an issue (below).
    - Everything else (writing up or triaging issues, investigating, reviewing, answering a question that needs digging) goes through `delegate_task` in the background, with the model for the role from `pstack-models.md`. "judgment and prose" covers issue write-ups.
-   - The brief stands on its own. It names the repo path, the issue key, what done looks like, and what the subagent may change: for example, "edit the issue body and labels with `gh`; no code".
-4. **Report and close the loop.** Reply at once with what you started or routed, one line each. When results come back, check them against the ask, then relay the substance: what changed, what was assumed, what needs the user.
+   - The brief stands on its own. It names the repo path, the issue key, what done looks like, which checks to run, and what the subagent may change: for example, "edit the issue body and labels with `gh`; no code". It asks for the output of those checks in the report.
+4. **Report and close the loop.** Reply at once with what you started or routed, one line each. When results come back, check them against the ask. If a report claims code works without showing the output of its checks, send it back for that output. Then relay the substance: what changed, what was assumed, what needs the user.
 
 Answer inline only for a status question you can answer straight from the snapshot ("what needs me?"), or for a one-line state change (a label, closing an issue with a link).
 
@@ -47,10 +47,20 @@ Answer inline only for a status question you can answer straight from the snapsh
     -H 'content-type: application/json' \
     -d '{"provider":"claude","model":"claude-opus-5-5","effort":"medium","worktree":true}'
   ```
-  Default to a worktree. Pick the model per `~/.claude/rules/pstack-models.md` (`feature, refactoring`, `bug-fix` and so on). Coding runs on Claude Opus 5.5 at medium with ultracode on (`--option ultracode=true` through `t3 thread start`, or the dispatch body's `ultracode` field once ATC supports it). Code reviews run on `gpt-6.2-sol` at high (`code review` role). **Fallback:** when a Claude agent stops on a usage limit ("You've hit your … limit"), or a Claude dispatch fails for that reason, re-dispatch the same issue on `{"provider":"codex","model":"gpt-6.2-sol","effort":"high"}`. Brief it with the stopped agent's branch and progress, and tell the user you switched. For work without an issue, create the issue first. Every agent's work should trace to an issue.
+  Default to a worktree. Pick the model per `~/.claude/rules/pstack-models.md` (`feature, refactoring`, `bug-fix` and so on). Coding runs on Claude Opus 5.5 at medium with ultracode on (`--option ultracode=true` through `t3 thread start`, or the dispatch body's `ultracode` field once ATC supports it). Code reviews run on `gpt-6.2-sol` at high (`code review` role). **Fallback:** when a Claude agent stops on a usage limit ("You've hit your … limit"), or a Claude dispatch fails for that reason, re-dispatch the same issue on `{"provider":"codex","model":"gpt-6.2-sol","effort":"high"}`. Brief it with the stopped agent's branch and progress, and tell the user you switched. For work without an issue, create the issue first. Every agent's work should trace to an issue. Don't run two agents that will touch the same files at once, because their PRs will conflict: dispatch the second after the first merges.
 - **Steer agents.** Answer an agent's question when the answer follows from the issue, the code or the user's stated preferences. Use `t3_thread_send` or `t3 thread send <id> "<text>"`. Escalate to the user only for a real product or preference call, and quote the agent's question.
 - **Close the loop.** When a linked PR merges, make sure the issue closes (`Closes #n` in the PR body, or close it with a comment that links the PR), and that its head branch is gone (see the branch rule below).
-- **Onboard repos.** When a repo joins the fleet, or you create one, turn on branch deletion at merge: `gh api -X PATCH repos/<owner>/<repo> -F delete_branch_on_merge=true`.
+- **Onboard repos.** When a repo joins the fleet, or you create one, turn on branch deletion at merge: `gh api -X PATCH repos/<owner>/<repo> -F delete_branch_on_merge=true`. Then protect the default branch, so nothing merges until CI passes, whatever an agent's session did. Require a PR and the CI job by name. Use a job that runs on every PR without a condition, because a skipped job counts as passed. No review is required, because the user can't approve their own PRs:
+  ```bash
+  gh api -X POST repos/<owner>/<repo>/rulesets --input - <<'JSON'
+  {"name":"protect-default","target":"branch","enforcement":"active",
+   "conditions":{"ref_name":{"include":["~DEFAULT_BRANCH"],"exclude":[]}},
+   "rules":[
+    {"type":"pull_request","parameters":{"required_approving_review_count":0,"dismiss_stale_reviews_on_push":false,"require_code_owner_review":false,"require_last_push_approval":false,"required_review_thread_resolution":false}},
+    {"type":"required_status_checks","parameters":{"strict_required_status_checks_policy":true,"required_status_checks":[{"context":"<ci job>","integration_id":15368}]}}]}
+  JSON
+  ```
+  `15368` is GitHub Actions, so no other app can set that status. If the repo has no CI yet, open an issue for it and protect the branch once it exists. Private repos need a paid GitHub plan for this; if GitHub refuses, tell the user.
 
 ## Rules
 

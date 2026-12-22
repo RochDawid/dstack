@@ -31,6 +31,12 @@ git clone git@github.com:RochDawid/dstack.git ~/.t3/projects/dstack
 jq -s '.[0] * .[1]' ~/.claude/settings.json config/claude-settings.json > /tmp/s.json && mv /tmp/s.json ~/.claude/settings.json
 ```
 
+The merge replaces your `permissions.deny` list with dstack's, so add rules of your own back afterwards. It can't remove keys, so if you applied the settings when they still used `bypassPermissions`, also delete the flag that skips its warning:
+
+```bash
+jq 'del(.skipDangerousModePermissionPrompt)' ~/.claude/settings.json > /tmp/s.json && mv /tmp/s.json ~/.claude/settings.json
+```
+
 For Codex, paste `config/codex-config.toml` into `~/.codex/config.toml`.
 
 If you installed with the old `bin/dstack`, also remove its guard hook, whose script no longer exists:
@@ -45,11 +51,11 @@ rm ~/.codex/hooks.json   # it held only the dstack hook; check first if you adde
 | --- | --- | --- |
 | Model | `opus[1m]` (Opus 5.5, 1M context) | `gpt-6.2-sol` (500K context) |
 | Effort | medium | medium |
-| Permissions | `bypassPermissions`, with a `permissions.deny` list | `approval_policy = "never"`, `danger-full-access`, with `config/codex.rules` |
+| Permissions | `auto`: a classifier reviews risky actions, after a `permissions.deny` list | `approval_policy = "never"`, `danger-full-access`, with `config/codex.rules` |
 | Statusline | `config/statusline.sh`: model · effort │ dir │ branch* │ #PR │ context bar │ cost | built-in items, the same set |
 | Commit attribution | off | none by default |
 
-Both deny lists block force pushes (`--force-with-lease` is allowed), `reset --hard`, `clean -f`, `branch -D`, `checkout .` / `restore .`, stash drops, history rewrites, and `rm -rf` on `/`, `~` or `..`. Remote branch deletes are allowed, because merged branches must be deleted: the lists block only deleting `main` or `master`. Neither harness can check whether a branch's PR has merged, so the merge steps in `full-send` and `chief-of-staff` carry that rule. Codex rules only match a command's leading words, so they catch `git push origin --delete main` but not `git push -u origin --delete main`. Codex ignores symlinked rules files, so `install.sh` copies `config/codex.rules` to `~/.codex/rules/dstack.rules`. Re-run it after editing the rules.
+Both deny lists block force pushes (`--force-with-lease` is allowed), `reset --hard`, `git clean`, `branch -D`, `checkout .` / `restore .`, stash drops, history rewrites, and `rm -rf` on `/`, `~` or `..`. Claude Code's list also blocks reading `~/.ssh` and `~/.aws`. Remote branch deletes are allowed, because merged branches must be deleted: the lists block only deleting `main` or `master`. Neither harness can check whether a branch's PR has merged, so the merge steps in `full-send` and `chief-of-staff` carry that rule. Codex rules only match a command's leading words, so they catch `git push origin --delete main` but not `git push -u origin --delete main`, and `git reset --hard` but not `git -C <dir> reset --hard`. Codex ignores symlinked rules files, so `install.sh` copies `config/codex.rules` to `~/.codex/rules/dstack.rules`. Re-run it after editing the rules.
 
 ## Layout
 

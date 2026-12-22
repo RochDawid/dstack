@@ -7,7 +7,7 @@
     }
   },
   "permissions": {
-    "defaultMode": "bypassPermissions",
+    "defaultMode": "auto",
     "deny": [
       "Bash(git push --force)",
       "Bash(git push --force *)",
@@ -29,10 +29,8 @@
       "Bash(git push -d * master)",
       "Bash(git push * :master)",
       "Bash(git push * :refs/heads/master)",
-      "Bash(git reset --hard)",
-      "Bash(git reset --hard *)",
-      "Bash(git clean -f*)",
-      "Bash(git clean -d*)",
+      "Bash(git * --hard*)",
+      "Bash(git clean *)",
       "Bash(git branch -D *)",
       "Bash(git checkout .)",
       "Bash(git checkout -- .)",
@@ -46,10 +44,11 @@
       "Bash(rm -rf ~/)",
       "Bash(rm -rf $HOME)",
       "Bash(rm -rf ..)",
-      "Bash(rm -rf ../*)"
+      "Bash(rm -rf ../*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)"
     ]
   },
-  "skipDangerousModePermissionPrompt": true,
   "attribution": {
     "commit": "",
     "pr": ""
