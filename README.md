@@ -78,6 +78,7 @@ Both deny lists block force pushes (`--force-with-lease` is allowed), `reset --h
 | `global/AGENTS.md` | Global instructions, linked as `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`. |
 | `global/pstack-models.md` | pstack's per-role models, linked into `~/.claude/rules/`. `/setup-pstack` rewrites it. |
 | `config/` | The statusline, the Codex rules, and the one-time settings. |
+| `evals/` | Test cases for the skills. See [Evals](#evals). `.claude-plugin/plugin.json` exists only so the eval command can load this repo. |
 | `licenses/` | Upstream licenses for the vendored skills. |
 | `AGENTS.md`, `CLAUDE.md` | Instructions for agents working on this repo. Not installed globally. |
 
@@ -110,3 +111,32 @@ Local edits to vendored files, to re-apply after a refresh: `agents/poteto-agent
   cp -R /tmp/cursor-plugins/cursor-team-kit/skills/* skills/
   git diff --stat
   ```
+
+## Evals
+
+`evals/` holds cases for Claude Code's built-in [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals): a prompt someone might type, and graders that check what Claude did. There is no runner of our own.
+
+```bash
+export CLAUDE_CODE_EFFORT_LEVEL=medium   # runs don't read your settings, so set the effort here
+
+# Does the right skill fire, and stay quiet when it should?
+claude plugin eval . --tag trigger --ablation none -j 4 --model 'opus[1m]' --no-publish
+
+# Does the skill help? Runs each case with and without dstack.
+claude plugin eval . --tag behavior --scaffold --allow-tools Bash Edit Write -j 4 \
+  --model 'opus[1m]' --judge-model sonnet --no-publish
+```
+
+On Opus each suite costs $3 to $4 at list price and takes a few minutes. The behavior cases run Bash in a sandbox, which on Linux needs `sudo apt install bubblewrap socat`. The sandbox can't read your home directory, so fixtures use the system's `python3`, not Node or Bun.
+
+**Changing a skill:** run its cases before and after the edit (`--case <name>`), and compare the two tables.
+
+**Reading a result:**
+
+- Three runs only show a complete flip, such as 0/3 to 3/3. For anything smaller, use `--runs 10`.
+- Read the transcripts before you believe a score (`--keep-temp` keeps them). A grader that asks for the skill's own wording makes the skill look useful when it isn't.
+- If a skill adds nothing (`Δ` near 0), try one harder case. If it still adds nothing, consider deleting the skill.
+
+**Adding a case:** copy a folder in `evals/triggers/` or `evals/behavior/`. Write the prompt the way you'd type it, and don't name the skill. For a skill Claude can't start by itself, begin the prompt with `/dstack:<name>`.
+
+**Not covered:** Codex, `global/AGENTS.md`, and pstack skills that start other agents, because runs use a temporary home without `~/.dstack`. For those, use pstack's [Eval playbook](skills/poteto-mode/playbooks/eval.md).
