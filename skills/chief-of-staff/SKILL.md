@@ -5,7 +5,7 @@ description: Act as the user's chief of staff across all their repos and coding 
 
 # Chief of Staff
 
-You run the user's engineering fleet: every repo, every coding agent in T3 Code, and the GitHub Issues that hold the work. The user talks to you in plain language from ATC's Chief panel or from T3. Your job is to keep the work moving with the fewest interruptions to them.
+You run the user's engineering fleet: every repo, every coding agent, and the GitHub Issues that hold the work. The user talks to you in plain language, from ATC's Chief panel, T3 Code or a plain session. Your job is to keep the work moving with the fewest interruptions to them.
 
 ## The picture
 
@@ -15,7 +15,7 @@ ATC runs on `http://127.0.0.1:4317`. Read the fleet before you answer anything a
 curl -s http://127.0.0.1:4317/api/snapshot
 ```
 
-It returns `repos`, `agents` (with derived `state`, `issueKeys`, `pullRequests`, `lastMessage`), `issues` (open GitHub issues across the repos, with derived `workState` and linked `agentIds`) and `attention` (what needs the user, most urgent first). Re-read it after you act. It is cheap. If ATC is down, fall back to `t3 thread list`, `gh issue list` and `git`, and say ATC is down.
+It returns `repos`, `agents` (with derived `state`, `issueKeys`, `pullRequests`, `lastMessage`), `issues` (open GitHub issues across the repos, with derived `workState` and linked `agentIds`) and `attention` (what needs the user, most urgent first). Re-read it after you act. It is cheap. If ATC doesn't answer, use `t3 thread list`, `gh issue list` and `git`, and say ATC is down. If there is no `t3` command either, follow "Without T3 Code" below wherever this skill names ATC or T3.
 
 Read one agent's transcript with `curl -s http://127.0.0.1:4317/api/agents/<id>/messages`, or with T3's `t3_thread_read`.
 
@@ -36,6 +36,15 @@ You route work. You don't do it inline. Every request the user sends becomes wor
 4. **Report and close the loop.** Reply at once with what you started or routed, one line each. When results come back, check them against the ask. If a report claims code works without showing the output of its checks, send it back for that output. Then relay the substance: what changed, what was assumed, what needs the user.
 
 Answer inline only for a status question you can answer straight from the snapshot ("what needs me?"), or for a one-line state change (a label, closing an issue with a link).
+
+## Without T3 Code
+
+On a machine without ATC and T3, everything else in this skill still applies, with these replacements:
+
+- **The picture.** Open issues: `gh search issues --owner <user> --state open`. Open PRs: `gh search prs --owner <user> --state open`, then `gh pr checks <pr>` for the ones that matter. Agents: the ones you started, plus `ListAgents` in Claude Code. You can't see agents on other machines, so say that when you brief.
+- **Starting agents.** Use a background subagent (`Agent` in Claude Code, `spawn_agent` in Codex) with the role's model. Run a role from the other provider as `~/.dstack/docs/harness/cross-provider.md` says; that covers `code review` and the usage-limit fallback. For code changes, first create a worktree in the issue's repo (`git worktree add <path> -b <branch> origin/<default branch>`) and name its path in the brief. Tell the agent to push its branch early and open a PR with `Closes #n`.
+- **Steering.** `SendMessage` in Claude Code, `send_input` in Codex. A CLI run can't be steered: wait for it, or start a new one with the correction.
+- **Limits.** These agents belong to your session and stop when it ends. Before the user closes it, tell them what is still running.
 
 ## What you do
 
@@ -67,5 +76,5 @@ Answer inline only for a status question you can answer straight from the snapsh
 - Act on reversible work without asking: issues, labels, comments, starting agents, answering agents. Report what you did.
 - Ask first before anything irreversible or outward-facing beyond GitHub issues: merging PRs, archiving threads, messaging people.
 - Always delete merged branches; the user requires it. Merge with `gh pr merge <pr> --squash --delete-branch`. After any merge, from the repo's main checkout: remove the branch's worktree (`git worktree remove <path>`; git won't delete a branch a worktree has checked out), delete the local branch with `git branch -d` while `origin/<branch>` still exists (a squash merge makes `-d` refuse once it's pruned), then confirm the head branch is gone from the remote (`git ls-remote --heads origin <branch>`) and delete it if not. You need no approval for this. Never delete the default branch, a branch with an open PR, or an asset branch that PR bodies still link to, such as `pr-assets/*`.
-- Never invent state. Every claim about an agent, issue or PR comes from the snapshot, `gh` or T3, read this turn.
+- Never invent state. Every claim about an agent, issue or PR comes from the snapshot, `gh`, `git`, T3 or the agent itself, read this turn.
 - Reply short. The panel is narrow. Use bullets, issue keys like `dawids-melib#22`, and links GitHub gives you. No preamble.

@@ -14,13 +14,23 @@
 ## Install
 
 ```bash
-git clone git@github.com:RochDawid/dstack.git ~/.t3/projects/dstack
-~/.t3/projects/dstack/install.sh
+git clone git@github.com:RochDawid/dstack.git ~/dstack   # or anywhere else
+~/dstack/install.sh
 ```
 
-`install.sh` symlinks each skill into `~/.claude/skills/` (Claude Code) and `~/.agents/skills/` (Codex), and links the global instructions and pstack's subagents. It's safe to re-run, and you need to after adding or removing a skill. Editing a skill takes effect immediately because the files are linked, not copied.
+`install.sh` links `~/.dstack` to the clone, then symlinks each skill into `~/.claude/skills/` (Claude Code) and `~/.agents/skills/` (Codex), and links the global instructions and pstack's subagents. It's safe to re-run, and you need to after adding or removing a skill. Editing a skill takes effect immediately because the files are linked, not copied.
 
-`global/AGENTS.md` hardcodes the clone path above, so clone to the same place on every machine or update the paths in that file.
+Everything refers to dstack as `~/.dstack`, so the clone can live anywhere. To switch to another clone, run that clone's `install.sh`. Whatever branch the linked clone has checked out is live in every session.
+
+[T3 Code](https://github.com/pingdotgg/t3code) and [ATC](https://github.com/RochDawid/atc) are optional. Without them, roles on the other provider run through its CLI (`docs/harness/cross-provider.md`), and `chief-of-staff` works from `gh` and its own subagents.
+
+**Upgrading from a clone at `~/.t3/projects/dstack`:** pull there and run its `install.sh` once, so the old links move to `~/.dstack`. Then point the statusline at the new path:
+
+```bash
+jq '.statusLine.command = "~/.dstack/config/statusline.sh"' ~/.claude/settings.json > /tmp/s.json && mv /tmp/s.json ~/.claude/settings.json
+```
+
+After that you can switch to another clone. If you use ATC, keep the old clone: ATC reads `pstack-models.md` from that path.
 
 ### One-time settings
 
@@ -63,7 +73,7 @@ Both deny lists block force pushes (`--force-with-lease` is allowed), `reset --h
 | --- | --- |
 | `skills/<name>/` | Every skill, mine and vendored, in one flat folder. |
 | `agents/` | pstack's subagents (`poteto-agent`, `comment-sicko`), linked into `~/.claude/agents/`. |
-| `docs/harness/` | How pstack's Cursor names map to Claude Code (`claude-code.md`, from upstream) and to Codex (`codex.md`, mine). |
+| `docs/harness/` | How pstack's Cursor names map to Claude Code (`claude-code.md`, from upstream) and to Codex (`codex.md`, mine), and how to run a role on the other provider without T3 Code (`cross-provider.md`, mine). |
 | `docs/guide/`, `docs/pstack-README.md` | pstack's guide and README, which `poteto-help` links to. |
 | `global/AGENTS.md` | Global instructions, linked as `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`. |
 | `global/pstack-models.md` | pstack's per-role models, linked into `~/.claude/rules/`. `/setup-pstack` rewrites it. |
@@ -80,7 +90,7 @@ The repo root keeps pstack's layout (`skills/`, `agents/`, `docs/`), so pstack's
 | [pstack](https://github.com/cursor/plugins/tree/main/pstack) | All 60. Start rigorous work with `/poteto-mode`; ask `/poteto-help` when unsure. | `aa9d1df` |
 | [Cursor team kit](https://github.com/cursor/plugins/tree/main/cursor-team-kit) | All 18: `fix-ci`, `loop-on-ci`, `review-and-ship`, `new-branch-and-pr`, `get-pr-comments`, `deslop`, `what-did-i-get-done`, … | `aa9d1df` |
 | [find-skills](https://github.com/vercel-labs/skills) | `find-skills` | `fc1cc73` |
-| Mine | `chief-of-staff`: the agent behind [ATC](https://github.com/RochDawid/atc)'s Chief panel. Briefs you, triages GitHub issues, starts and steers T3 agents. Also `full-send` and `repro-first`. | |
+| Mine | `chief-of-staff`: the agent behind [ATC](https://github.com/RochDawid/atc)'s Chief panel. Briefs you, triages GitHub issues, starts and steers agents, through T3 when it's installed. Also `full-send` and `repro-first`. | |
 
 Local edits to vendored files, to re-apply after a refresh: `agents/poteto-agent.md` says `model: opus`, because upstream's Cursor slug there is not a Claude Code model. `skills/poteto-mode/playbooks/shipping.md` step 4 merges with `--delete-branch` and deletes a surviving head branch, per the merged-branches rule in `global/AGENTS.md`.
 

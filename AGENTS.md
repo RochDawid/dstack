@@ -2,7 +2,7 @@
 
 Instructions for agents changing this repo. For what dstack is, read `README.md`.
 
-This checkout is live: `~/.claude` and `~/.agents` link into it, and its statusline runs in every Claude Code session. A broken commit on `main` breaks the agent you're running in.
+The clone that `~/.dstack` links to is live: `~/.claude` and `~/.agents` link into it, and its statusline runs in every Claude Code session. A broken commit on `main` breaks the agent you're running in.
 
 ## Rules
 

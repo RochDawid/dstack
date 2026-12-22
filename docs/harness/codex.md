@@ -1,6 +1,6 @@
 # pstack in Codex
 
-pstack skills use Cursor names. In Codex, read this file once per session, then map each Cursor name in a skill with the tables below. `<pstack>` is the dstack repo, `~/.t3/projects/dstack`. If a Cursor field has no row, drop it and say so. Never pass a field or value the tool schema rejects. Check the schema of a tool before you use a field this file names, because Codex tool names and fields change between versions.
+pstack skills use Cursor names. In Codex, read this file once per session, then map each Cursor name in a skill with the tables below. `<pstack>` is the dstack repo, `~/.dstack`. If a Cursor field has no row, drop it and say so. Never pass a field or value the tool schema rejects. Check the schema of a tool before you use a field this file names, because Codex tool names and fields change between versions.
 
 This file mirrors `<pstack>/docs/harness/claude-code.md`, which comes from upstream pstack. When the two disagree on something harness-neutral, the Claude Code adapter is the upstream source.
 
@@ -37,10 +37,10 @@ This file mirrors `<pstack>/docs/harness/claude-code.md`, which comes from upstr
 | Cursor | Codex |
 | --- | --- |
 | `gpt-<family>-<effort>`, such as `gpt-6.2-sol-high` | `model: "gpt-6.2-sol"` and `reasoning_effort: "high"` on `spawn_agent`, if its schema has those fields. Otherwise omit them, so the agent runs on the session model, and say so. |
-| A `claude-*` slug | Through T3 Code's `delegate_task` when available (see `~/.codex/AGENTS.md`). Drop a trailing `-fast`. Otherwise omit the model and say so. |
+| A `claude-*` slug | Through T3 Code's `delegate_task` when available, otherwise through `claude -p` (see `<pstack>/docs/harness/cross-provider.md`). Drop a trailing `-fast`. If neither works, omit the model and say so. |
 | A `gemini-*`, `grok-*`, or other slug that is neither OpenAI nor Claude | Omit the model so the agent runs on the session model, and say so. Never pass it to `delegate_task`: only Codex and Claude are installed. |
 | `auto` or `inherit-parent` | Omit the model. |
-| The `pstack-models.mdc` rule | `~/.t3/projects/dstack/global/pstack-models.md`. Codex does not load it on its own: read it when a skill needs a role's model. If the file or the role's line is missing, use the skill's default slug. |
+| The `pstack-models.mdc` rule | `~/.dstack/global/pstack-models.md`. Codex does not load it on its own: read it when a skill needs a role's model. If the file or the role's line is missing, use the skill's default slug. |
 
 ## Paths
 

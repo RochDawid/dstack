@@ -55,7 +55,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "~/.t3/projects/dstack/config/statusline.sh",
+    "command": "~/.dstack/config/statusline.sh",
     "padding": 0
   }
 }
