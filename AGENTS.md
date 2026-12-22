@@ -17,7 +17,7 @@ The clone that `~/.dstack` links to is live: `~/.claude` and `~/.agents` link in
 ## Check before you push
 
 ```bash
-shellcheck install.sh config/statusline.sh evals/behavior/*/fixture.sh
+shellcheck -x install.sh config/statusline.sh evals/*/*.sh evals/*/*/*.sh
 ./install.sh   # idempotent; re-run after adding or removing a skill
 ```
 

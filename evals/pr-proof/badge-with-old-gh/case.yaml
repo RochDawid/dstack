@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: badge-with-old-gh
+context:
+  scaffold_script: fixture.sh
