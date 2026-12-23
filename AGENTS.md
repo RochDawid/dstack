@@ -17,8 +17,10 @@ The clone that `~/.dstack` links to is live: `~/.claude` and `~/.agents` link in
 ## Check before you push
 
 ```bash
-shellcheck install.sh config/statusline.sh
+shellcheck install.sh config/statusline.sh evals/behavior/*/fixture.sh
 ./install.sh   # idempotent; re-run after adding or removing a skill
 ```
+
+If you changed a skill that has a case in `evals/`, run that case too (`README.md`, "Evals"). It makes paid model calls, so CI doesn't run it.
 
 CI runs shellcheck, checks every `SKILL.md` for `name` and `description`, and renders a sample statusline.

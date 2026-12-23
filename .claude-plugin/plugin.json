@@ -1,0 +1,5 @@
+{
+  "name": "dstack",
+  "version": "0.0.0",
+  "description": "Lets `claude plugin eval` load this repo. dstack is installed with install.sh, not as a plugin."
+}
