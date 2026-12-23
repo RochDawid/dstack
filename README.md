@@ -91,7 +91,7 @@ The repo root keeps pstack's layout (`skills/`, `agents/`, `docs/`), so pstack's
 | [pstack](https://github.com/cursor/plugins/tree/main/pstack) | All 60. Start rigorous work with `/poteto-mode`; ask `/poteto-help` when unsure. | `aa9d1df` |
 | [Cursor team kit](https://github.com/cursor/plugins/tree/main/cursor-team-kit) | All 18: `fix-ci`, `loop-on-ci`, `review-and-ship`, `new-branch-and-pr`, `get-pr-comments`, `deslop`, `what-did-i-get-done`, … | `aa9d1df` |
 | [find-skills](https://github.com/vercel-labs/skills) | `find-skills` | `fc1cc73` |
-| Mine | `chief-of-staff`: the agent behind [ATC](https://github.com/RochDawid/atc)'s Chief panel. Briefs you, triages GitHub issues, starts and steers agents, through T3 when it's installed. Also `full-send` and `repro-first`. | |
+| Mine | `chief-of-staff`: the agent behind [ATC](https://github.com/RochDawid/atc)'s Chief panel. Briefs you, triages GitHub issues, starts and steers agents, through T3 when it's installed. Also `full-send`, `repro-first`, and `pr-proof`, which picks and attaches the proof a PR needs. | |
 
 Local edits to vendored files, to re-apply after a refresh: `agents/poteto-agent.md` says `model: opus`, because upstream's Cursor slug there is not a Claude Code model. `skills/poteto-mode/playbooks/shipping.md` step 4 merges with `--delete-branch` and deletes a surviving head branch, per the merged-branches rule in `global/AGENTS.md`.
 
@@ -132,7 +132,7 @@ On Opus each suite costs $3 to $4 at list price and takes a few minutes. The beh
 
 ### Proof in PR descriptions
 
-`evals/pr-proof/` checks that a PR shows its change in the way that suits it:
+`evals/pr-proof/` tests the `pr-proof` skill: a PR should show its change in the way that suits it.
 
 | Change | Proof it should have |
 | --- | --- |
