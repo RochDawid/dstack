@@ -151,7 +151,7 @@ TMPDIR=~/.cache/dstack-evals/runs PATH="node_modules/.bin:$PATH" claude plugin e
   --ablation none --scaffold --allow-tools Bash Edit Write -j 8 --model 'opus[1m]' --judge-model sonnet --no-publish
 ```
 
-This costs about $5 for three runs of each case. Each case is a real page or script with Playwright installed. `tools/gh` stands in for GitHub: it follows the real rules for `--attach` and for what a description displays, such as a video in a table turning into a link. The relative `PATH` entry is how a run finds it.
+This costs about $5 for three runs of each case. Each case is a real page or script with Playwright installed. `tools/gh` stands in for GitHub: it follows the real rules for `--attach` and for what a description displays, such as a video in the middle of a sentence turning into a link. The relative `PATH` entry is how a run finds it.
 
 With `--keep-temp`, `sealed/home/cwd/node_modules/.cache/gh/` in a run's directory holds what a reviewer would see: `body.md`, `media.txt` and `proof.png`. Run `chmod 700` on the run's directory and on `sealed` to open them.
 
