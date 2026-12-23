@@ -93,7 +93,7 @@ The repo root keeps pstack's layout (`skills/`, `agents/`, `docs/`), so pstack's
 | [find-skills](https://github.com/vercel-labs/skills) | `find-skills` | `fc1cc73` |
 | Mine | `chief-of-staff`: the agent behind [ATC](https://github.com/RochDawid/atc)'s Chief panel. Briefs you, triages GitHub issues, starts and steers agents, through T3 when it's installed. Also `full-send`, `repro-first`, and `pr-proof`, which picks and attaches the proof a PR needs. | |
 
-Local edits to vendored files, to re-apply after a refresh: `agents/poteto-agent.md` says `model: opus`, because upstream's Cursor slug there is not a Claude Code model. `skills/poteto-mode/playbooks/shipping.md` step 4 merges with `--delete-branch` and deletes a surviving head branch, per the merged-branches rule in `global/AGENTS.md`.
+Local edits to vendored files, to re-apply after a refresh: `agents/poteto-agent.md` says `model: opus`, because upstream's Cursor slug there is not a Claude Code model. `agents/comment-sicko.md` says `model: sonnet`, because it only reviews comments. `skills/poteto-mode/playbooks/shipping.md` step 4 merges with `--delete-branch` and deletes a surviving head branch, per the merged-branches rule in `global/AGENTS.md`.
 
 ### Adding or updating a skill
 
