@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Shell scripts parse and pass shellcheck
-        run: shellcheck install.sh config/statusline.sh evals/behavior/*/fixture.sh
+        run: shellcheck -x install.sh config/statusline.sh evals/*/*.sh evals/*/*/*.sh
 
       - name: Every skill has a SKILL.md with name and description
         run: |

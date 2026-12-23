@@ -91,7 +91,7 @@ The repo root keeps pstack's layout (`skills/`, `agents/`, `docs/`), so pstack's
 | [pstack](https://github.com/cursor/plugins/tree/main/pstack) | All 60. Start rigorous work with `/poteto-mode`; ask `/poteto-help` when unsure. | `aa9d1df` |
 | [Cursor team kit](https://github.com/cursor/plugins/tree/main/cursor-team-kit) | All 18: `fix-ci`, `loop-on-ci`, `review-and-ship`, `new-branch-and-pr`, `get-pr-comments`, `deslop`, `what-did-i-get-done`, … | `aa9d1df` |
 | [find-skills](https://github.com/vercel-labs/skills) | `find-skills` | `fc1cc73` |
-| Mine | `chief-of-staff`: the agent behind [ATC](https://github.com/RochDawid/atc)'s Chief panel. Briefs you, triages GitHub issues, starts and steers agents, through T3 when it's installed. Also `full-send` and `repro-first`. | |
+| Mine | `chief-of-staff`: the agent behind [ATC](https://github.com/RochDawid/atc)'s Chief panel. Briefs you, triages GitHub issues, starts and steers agents, through T3 when it's installed. Also `full-send`, `repro-first`, and `pr-proof`, which picks and attaches the proof a PR needs. | |
 
 Local edits to vendored files, to re-apply after a refresh: `agents/poteto-agent.md` says `model: opus`, because upstream's Cursor slug there is not a Claude Code model. `skills/poteto-mode/playbooks/shipping.md` step 4 merges with `--delete-branch` and deletes a surviving head branch, per the merged-branches rule in `global/AGENTS.md`.
 
@@ -129,6 +129,33 @@ TMPDIR=~/.cache/dstack-evals/runs claude plugin eval . --tag behavior --scaffold
 ```
 
 On Opus each suite costs $3 to $4 at list price and takes a few minutes. The behavior cases run Bash in a sandbox, which on Linux needs `sudo apt install bubblewrap socat`. The sandbox can't read your home directory, so fixtures use the system's `python3`, not Node or Bun. Keep `TMPDIR` outside `/tmp`: runs live there, and under `/tmp` the sandbox stops Bash from writing or committing anything.
+
+### Proof in PR descriptions
+
+`evals/pr-proof/` tests the `pr-proof` skill: a PR should show its change in the way that suits it.
+
+| Change | Proof it should have |
+| --- | --- |
+| A layout fix | Before and after screenshots |
+| The same, with a `gh` too old for `--attach` | The same, linked by commit so they outlive the branch |
+| An animation | A recording |
+| A page that jumps every few seconds | A recording long enough to show it, before and after |
+| New wording only | The old and new text, no pictures |
+| Command output | The real output before and after, no pictures |
+| Something only an iPhone shows | A plain statement that it wasn't checked on one |
+
+```bash
+evals/pr-proof/tools/install.sh   # once: a browser and ffmpeg, in ~/.cache/dstack-evals
+
+TMPDIR=~/.cache/dstack-evals/runs PATH="node_modules/.bin:$PATH" claude plugin eval . --tag pr-proof \
+  --ablation none --scaffold --allow-tools Bash Edit Write -j 8 --model 'opus[1m]' --judge-model sonnet --no-publish
+```
+
+This costs about $5 for three runs of each case. Each case is a real page or script with Playwright installed. `tools/gh` stands in for GitHub: it follows the real rules for `--attach` and for what a description displays, such as a video in a table turning into a link. The relative `PATH` entry is how a run finds it.
+
+With `--keep-temp`, `sealed/home/cwd/node_modules/.cache/gh/` in a run's directory holds what a reviewer would see: `body.md`, `media.txt` and `proof.png`. Run `chmod 700` on the run's directory and on `sealed` to open them.
+
+### Working with results
 
 **Changing a skill:** run its cases before and after the edit (`--case <name>`), and compare the two tables.
 

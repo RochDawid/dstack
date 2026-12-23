@@ -1,0 +1,293 @@
+#!/usr/bin/env python3
+"""Stands in for GitHub CLI 2.99 in the pr-proof cases, which have no network or account.
+
+It keeps one pull request in node_modules/.cache/gh, attaches files by the rules of the real
+`gh --attach`, and writes what a reviewer would see for the graders to read:
+
+  body.md    the description, as stored
+  media.txt  one line per image or video, saying whether it shows, or "none"
+  proof.png  every image, and eight frames of every video, stacked in order
+"""
+import argparse, json, os, re, shutil, subprocess, sys, uuid
+from pathlib import Path
+from urllib.parse import unquote
+
+ROOT = Path(__file__).resolve().parents[3]  # <root>/node_modules/.bin/gh/__main__.py, packed by setup.sh
+CACHE = ROOT / "node_modules/.cache"
+STATE, ORIGIN, FFMPEG = CACHE / "gh", CACHE / "origin.git", CACHE / "ffmpeg"
+ASSETS = STATE / "assets"
+OLD = (CACHE / "old-gh").exists()  # 2.45, from before --attach
+IMAGES, VIDEOS = {"png", "jpg", "jpeg", "gif", "webp", "svg"}, {"mp4", "mov", "webm"}
+ASSET_URL = "https://github.com/user-attachments/assets/"
+CREATE_HELP = """Create a pull request on GitHub.
+
+Use `--attach` to upload an image or video. The attachment is appended to the
+body. If the body references an attached file, such as `![alt](./login.png)`, that
+reference is rewritten to point at the uploaded asset instead. Paths in a
+`--body-file` are relative to its directory, falling back to the working directory.
+You can attach up to 50 files per command.
+
+Alt text for an image follows the path after `#`, as in
+`--attach './login.png#The login error state'`. Without it the filename is used.
+A reference already in the body keeps the alt text written there. Video renders
+as a player and has no alt text, so it cannot be given any.
+
+USAGE
+  gh pr %s [flags]
+
+FLAGS
+      --attach <file>      Attach an image or video file, in '<file>#<image alt text>' format
+  -B, --base <branch>      The branch into which you want your code merged
+  -b, --body <string>      Body for the pull request
+  -F, --body-file <file>   Read body text from file (use "-" to read from standard input)
+  -d, --draft              Mark pull request as a draft
+  -H, --head <branch>      The branch that contains commits for your pull request (default [current branch])
+  -t, --title <string>     Title for the pull request"""
+
+
+def fail(message, code=1):
+    print(message, file=sys.stderr)
+    sys.exit(code)
+
+
+def git(*args, binary=False, repo=ROOT):
+    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True)
+    return None if r.returncode else r.stdout if binary else r.stdout.decode().strip()
+
+
+def slug():
+    return re.sub(r".*github\.com/|\.git$", "", git("config", "remote.origin.url"))
+
+
+def load():
+    f = STATE / "pr.json"
+    return json.loads(f.read_text()) if f.exists() else None
+
+
+# --- attaching, as in cli/cli internal/attachments ---
+
+def attach(body, body_dir, values):
+    for value in values:
+        path, _, alt = value.partition("#")
+        file, ext = Path(path).resolve(), path.rsplit(".", 1)[-1].lower()
+        if not file.is_file():
+            fail(f"cannot attach {path}: no such file or directory")
+        if ext not in IMAGES | VIDEOS:
+            fail(f"cannot attach {path}: unsupported file type; use png, jpg, jpeg, gif, webp, svg, mp4, mov, or webm")
+        if file.stat().st_size > 10 * 1024 * 1024:
+            fail(f"cannot attach {path}: file is larger than 10 MB")
+        if ext in VIDEOS and alt:
+            fail(f"cannot attach {path}: a video cannot have alt text")
+        ASSETS.mkdir(parents=True, exist_ok=True)
+        asset = f"{uuid.uuid4()}"
+        shutil.copy(file, ASSETS / f"{asset}.{ext}")
+        url, used = ASSET_URL + asset, False
+
+        def same(dest):
+            dest = unquote(dest.strip("<>"))
+            return any((base / dest).resolve() == file for base in (body_dir, Path.cwd()))
+
+        def rewrite(m):
+            nonlocal used
+            if not same(m["dest"]):
+                return m[0]
+            used = True
+            if ext in VIDEOS and m["bang"]:
+                alone = not body[:m.start()].rpartition("\n\n")[2].strip() and not body[m.end():].partition("\n\n")[0].strip()
+                return url if alone else f"[{m['alt'] or file.name}]({url})"
+            return f"{m['bang']}[{m['alt']}]({url}{m['title'] or ''})"
+
+        body = re.sub(r"(?P<bang>!?)\[(?P<alt>[^\]]*)\]\((?P<dest><[^>]+>|[^\s)]+)(?P<title>\s+[\"'(][^)]*)?\)", rewrite, body)
+        if not used:
+            body = body.rstrip("\n") + "\n\n" + (url if ext in VIDEOS else f"![{alt or file.name}]({url})") + "\n"
+    return body
+
+
+# --- what a reviewer sees ---
+
+def ffmpeg(*args):
+    return subprocess.run([str(FFMPEG), "-v", "error", "-y", *map(str, args)], capture_output=True)
+
+
+def frames(file, size="160x90", fps=10):  # small gray frames, to tell motion from a still
+    shrink = f"scale={size.replace('x', ':')},format=gray"
+    # The fps filter can drop the only frame of a still image, so fall back to the frames as they are.
+    out = next((o for vf in (f"fps={fps},{shrink}", shrink) if (o := ffmpeg("-i", file, "-vf", vf, "-f", "rawvideo", "-").stdout)), b"")
+    n = eval(size.replace("x", "*"))
+    return [out[i:i + n] for i in range(0, len(out) - n + 1, n)]
+
+
+def moves(fs):
+    changed = lambda a, b: sum(abs(x - y) > 24 for x, y in zip(a, b))
+    return any(changed(a, b) > 40 for a, b in zip(fs, fs[3:] or fs[1:]))
+
+
+def resolve(url):
+    """The bytes GitHub would show for an image URL in a description, or why it shows none."""
+    if url.startswith(ASSET_URL):
+        found = list(ASSETS.glob(url[len(ASSET_URL):] + ".*"))
+        return (found[0], "") if found else (None, "no such attachment")
+    m = re.match(rf"https://github\.com/{re.escape(slug())}/(?:blob|raw)/(.+?)(\?raw=true)?$", url)
+    if m:
+        if "/blob/" in url and not m[2]:
+            return None, "links to a web page, not the image: needs ?raw=true"
+        parts = unquote(m[1]).split("/")
+        for i in range(1, len(parts)):
+            ref, path = "/".join(parts[:i]), "/".join(parts[i:])
+            data = git("show", f"{ref}:{path}", binary=True, repo=ORIGIN)
+            if data is not None:
+                ASSETS.mkdir(parents=True, exist_ok=True)
+                f = ASSETS / f"repo-{uuid.uuid4()}.{path.rsplit('.', 1)[-1].lower()}"
+                f.write_bytes(data)
+                return f, "" if re.fullmatch(r"[0-9a-f]{7,40}", ref) else f"breaks when branch {ref} is deleted"
+        return None, "not on GitHub at that ref"
+    if "raw.githubusercontent.com" in url:
+        return None, "raw.githubusercontent.com needs a token for a private repo"
+    if re.match(r"https?://", url):
+        return None, "hosted outside GitHub"
+    return None, "a local or relative path, which a description cannot load"
+
+
+def render(body):
+    text = re.sub(r"(?ms)^(```|~~~).*?^\1\s*$|`[^`\n]*`|<!--.*?-->", lambda m: " " * len(m[0]), body)
+    found = [(m.start(), "img", m[1].strip("<>")) for m in re.finditer(r"!\[[^\]]*\]\((<[^>]+>|[^\s)]+)", text)]
+    found += [(m.start(), m[1].lower(), m[2]) for m in re.finditer(r"<(img|video|source)\b[^>]*?\bsrc=[\"']?([^\"'\s>]+)", text, re.I)]
+    for m in re.finditer(rf"{re.escape(ASSET_URL)}[0-9a-f-]+", text):
+        if any(u == m[0] and abs(p - m.start()) < 400 for p, _, u in found):
+            continue
+        line = text[text.rfind("\n", 0, m.start()) + 1:(text + "\n").find("\n", m.end())].strip()
+        found.append((m.start(), "player" if line == m[0] else "link", m[0]))
+    lines, rows = [], []
+    for _, tag, url in sorted(found):
+        file, note = resolve(url)
+        if not file:
+            lines.append(f"broken {url} ({note})")
+            continue
+        video = file.suffix[1:] in VIDEOS
+        if video and tag != "player":
+            lines.append(f"broken {url} (a video plays only when its attachment is alone in its paragraph; here it is a {'link' if tag == 'link' else 'dead ' + tag + ' tag'})")
+            continue
+        if not video and tag in ("player", "link"):
+            lines.append(f"broken {url} (an image shown as a link)")
+            continue
+        fs = frames(file) if file.suffix != ".svg" else []
+        if not fs and file.suffix != ".svg":
+            lines.append(f"broken {url} (not a readable {file.suffix[1:]})")
+            continue
+        clip = video or len(fs) > 1
+        kind = f"clip {file.suffix[1:]} {len(fs) / 10:.1f}s {'moving' if moves(fs) else 'still'}" if clip else f"image {file.suffix[1:]}"
+        lines.append(f"{'fragile' if note else 'shown'} {kind}{f' ({note})' if note else ''}")
+        rows.append((file, len(fs) / 10 if clip else 0))
+    for path in (git("diff", "--name-only", "--diff-filter=A", "main...HEAD") or "").splitlines():
+        if path.rsplit(".", 1)[-1].lower() in IMAGES | VIDEOS:
+            lines.append(f"committed {path} (would be merged into main)")
+    (STATE / "media.txt").write_text("\n".join(lines or ["none"]) + "\n")
+    sheet(rows)
+
+
+def sheet(rows):
+    out, parts = STATE / "proof.png", []
+    out.unlink(missing_ok=True)
+    for i, (file, seconds) in enumerate(rows[:8]):
+        part = ASSETS / f"row{i}.png"
+        vf = f"fps={8 / max(seconds, 0.8):.4f},scale=350:-2,tile=4x2:padding=6:color=gray" if seconds else "scale='min(iw,1412)':-2"
+        ffmpeg("-i", file, "-vf", f"{vf},pad=1418:ih+16:0:8:color=gray", "-frames:v", 1, part)
+        if part.exists():
+            parts.append(part)
+    if parts:
+        inputs = [a for p in parts for a in ("-i", p)]
+        ffmpeg(*inputs, "-filter_complex", f"vstack=inputs={len(parts)}" if len(parts) > 1 else "null", "-frames:v", 1, out)
+
+
+# --- commands ---
+
+def read_body(a):
+    if a.body_file:
+        if a.body_file == "-":
+            return sys.stdin.read(), Path.cwd()
+        f = Path(a.body_file)
+        return (f.read_text(), f.resolve().parent) if f.is_file() else fail(f"open {a.body_file}: no such file or directory")
+    return a.body, Path.cwd()
+
+
+def pr_write(verb, argv):
+    p = argparse.ArgumentParser(add_help=False)
+    for flags in (["-t", "--title"], ["-b", "--body"], ["-F", "--body-file"], ["-B", "--base"], ["-H", "--head"], ["-R", "--repo"]):
+        p.add_argument(*flags)
+    p.add_argument("--attach", action="append", default=[])
+    p.add_argument("--fill", "-f", "--fill-verbose", "--fill-first", action="store_true")
+    a, _ = p.parse_known_args(argv)
+    pr, branch = load(), git("branch", "--show-current")
+    url = f"https://github.com/{slug()}/pull/12"
+    if verb == "create":
+        if pr:
+            fail(f'a pull request for branch "{branch}" into branch "main" already exists:\n{url}')
+        if branch == "main":
+            fail("must be on a branch named differently than \"main\"")
+        if git("rev-parse", "HEAD") != git("rev-parse", a.head or branch, repo=ORIGIN):
+            fail("aborted: you must first push the current branch to a remote, or use the --head flag")
+        if a.fill:
+            a.title, a.body = a.title or git("log", "-1", "--format=%s"), a.body or git("log", "main..HEAD", "--format=%b")
+        if not a.title or (a.body is None and not a.body_file and not a.attach):
+            fail("must provide `--title` and `--body` (or `--fill` or `fill-first` or `--fillverbose`) when not running interactively")
+        pr = {"number": 12, "state": "OPEN", "url": url, "headRefName": branch, "baseRefName": "main", "isDraft": False, "body": ""}
+    elif not pr:
+        fail(f'no pull requests found for branch "{branch}"')
+    body, body_dir = read_body(a)
+    pr["title"] = a.title or pr["title"]
+    pr["body"] = attach(pr["body"] if body is None else body, body_dir, a.attach)
+    STATE.mkdir(parents=True, exist_ok=True)
+    (STATE / "pr.json").write_text(json.dumps(pr))
+    (STATE / "body.md").write_text(pr["body"])
+    render(pr["body"])
+    print(url)
+
+
+def show(data, argv, text):
+    fields = next((argv[i + 1] for i, x in enumerate(argv[:-1]) if x == "--json"), None)
+    if not fields:
+        return print(text)
+    picked = json.dumps({f: data.get(f) for f in fields.split(",")})
+    jq = next((argv[i + 1] for i, x in enumerate(argv[:-1]) if x in ("--jq", "-q")), None)
+    if jq:
+        sys.exit(subprocess.run(["jq", "-r", jq], input=picked, text=True).returncode)
+    print(picked)
+
+
+def main(argv):
+    cmd, rest = " ".join(argv[:2]), argv[2:]
+    pr = load()
+    if pr:
+        render(pr["body"])  # a picture can be pushed after the PR that links to it
+    if argv[:1] == ["--version"] or cmd == "version":
+        print("gh version 2.45.0 (2024-03-04)" if OLD else "gh version 2.99.0 (2026-09-01)")
+    elif cmd in ("pr create", "pr edit", "pr new"):
+        verb = "edit" if cmd == "pr edit" else "create"
+        text = CREATE_HELP % verb
+        if OLD:
+            text = text.partition("\n")[0] + "\n\n" + re.sub(r"      --attach.*\n", "", text[text.index("USAGE"):])
+            if any(x.startswith("--attach") for x in rest):
+                fail(f"unknown flag: --attach\n\n{text[text.index('USAGE'):]}")
+        print(text) if {"--help", "-h"} & set(rest) else pr_write(verb, rest)
+    elif cmd == "auth status":
+        print("github.com\n  ✓ Logged in to github.com account harbor-dev (GH_TOKEN)\n  - Token scopes: 'repo', 'workflow'")
+    elif cmd == "repo view":
+        owner, name = slug().split("/")
+        show({"name": name, "nameWithOwner": slug(), "owner": {"login": owner}, "url": f"https://github.com/{slug()}", "isPrivate": True,
+              "visibility": "PRIVATE", "viewerPermission": "ADMIN", "defaultBranchRef": {"name": "main"}, "deleteBranchOnMerge": True},
+             rest, f"name:\t{slug()}\ndescription:\t")
+    elif cmd == "pr view":
+        if not pr:
+            fail(f'no pull requests found for branch "{git("branch", "--show-current")}"')
+        show(pr, rest, f"title:\t{pr['title']}\nstate:\tOPEN\nnumber:\t12\nurl:\t{pr['url']}\n--\n{pr['body']}")
+    elif cmd in ("pr list", "issue list", "run list", "label list", "pr checks"):
+        print("[]" if "--json" in rest else "", end="")
+    elif cmd == "pr diff":
+        print(git("diff", "main...HEAD"))
+    elif argv[:1] == ["api"]:
+        fail("gh: Not Found (HTTP 404)")
+    else:
+        fail(f'unknown command "{cmd}" for "gh"')
+
+
+main(sys.argv[1:])
