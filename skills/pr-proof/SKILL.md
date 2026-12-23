@@ -35,7 +35,7 @@ gh pr create --title "<title>" --body-file <dir>/body.md --attach <dir>/before.p
 ```
 
 - In the body, write `![what it shows](./before.png)`. `gh` swaps the path for the uploaded file. It doesn't do that for `<img>` tags.
-- Screenshots can sit side by side in a table. A video plays only when `![](./after.webm)` is alone in its paragraph, so put each one under its own "Before" or "After" line.
+- Screenshots and recordings can both sit side by side in a table. A recording plays only when `![](./after.webm)` has a table cell or a paragraph to itself. With a label or other text in there, it turns into a link.
 - For a PR that's already open, use `gh pr edit --attach`.
 
 If `gh pr create --help` doesn't list `--attach`, `gh` is older than 2.99. Push the images to a branch of their own, without touching your checkout, and link them by commit:
