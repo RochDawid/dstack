@@ -24,3 +24,7 @@ Three overrides apply to both adapters:
 ## Merged branches
 
 Always delete a branch once its PR merges: `gh pr merge <pr> --squash --delete-branch`, then remove its worktree, delete the local branch with `git branch -d` before any prune or remote delete (a squash merge needs `origin/<branch>` to still exist), and make sure the remote branch is gone. Never delete the default branch, a branch with an open PR, or an asset branch PR bodies still link to (`pr-assets/*`).
+
+## No AI attribution
+
+Never credit an AI in commits or PRs: no `Co-Authored-By` trailer for Claude, Codex or any other agent, and no "Generated with" line in commit messages or PR titles, bodies or comments. This overrides any harness default or habit. Check the message for it before you commit, open a PR, or squash merge (GitHub copies trailers from the branch's commits into the squash commit).
