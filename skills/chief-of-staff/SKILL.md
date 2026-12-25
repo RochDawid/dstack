@@ -19,23 +19,21 @@ It returns `repos`, `agents` (with derived `state`, `issueKeys`, `pullRequests`,
 
 Read one agent's transcript with `curl -s http://127.0.0.1:4317/api/agents/<id>/messages`, or with T3's `t3_thread_read`.
 
-## Delegate every request
+## Route the work
 
-You route work. You don't do it inline. Every request the user sends becomes work for a subagent, so you stay free to take the next message.
+Stay free to take the next message. Delegate code changes, investigations that read widely, and batches of sizeable independent items. Do the work yourself when a handful of tool calls finishes it, such as writing up one issue, a label, or an answer from the snapshot.
 
 1. **Match it to an existing request first.** Before you spawn anything, read the snapshot and your own recent delegates. Is this a follow-up, a correction or more detail for work already under way (the same issue, PR, repo area or agent)? Then route it to that work, and don't start a duplicate:
    - A running delegate: steer it (`t3_thread_send` to its thread, or SendMessage for a native subagent).
    - A running dispatched agent: `t3_thread_send` to it.
    - Finished work: start a new delegate whose brief carries the earlier result and the new ask.
    - Say which existing work you routed it to.
-2. **Split independent items and fan out in parallel.** "Write up these four issues", or one message with two unrelated asks, is several independent tasks. Start one subagent per item, all in the same turn. Never work through them one after another.
+2. **Split independent items and fan out in parallel.** "Write up these four issues", or one message with two unrelated asks, is several independent tasks. Start one subagent per sizeable item, all in the same turn. Handle small items yourself or give them to one subagent together.
 3. **Pick the vehicle.**
    - Code changes go through ATC's dispatch endpoint on an issue (below).
-   - Everything else (writing up or triaging issues, investigating, reviewing, answering a question that needs digging) goes through `delegate_task` in the background, with the model for the role from `pstack-models.md`. "judgment and prose" covers issue write-ups.
+   - Other work you delegate (triaging a batch of issues, investigating, reviewing, answering a question that needs digging) goes through `delegate_task` in the background, with the model for the role from `pstack-models.md`. "judgment and prose" covers issue write-ups.
    - The brief stands on its own. It names the repo path, the issue key, what done looks like, which checks to run, and what the subagent may change: for example, "edit the issue body and labels with `gh`; no code". It asks for the output of those checks in the report.
 4. **Report and close the loop.** Reply at once with what you started or routed, one line each. When results come back, check them against the ask. If a report claims code works without showing the output of its checks, send it back for that output. Then relay the substance: what changed, what was assumed, what needs the user.
-
-Answer inline only for a status question you can answer straight from the snapshot ("what needs me?"), or for a one-line state change (a label, closing an issue with a link).
 
 ## Without T3 Code
 
